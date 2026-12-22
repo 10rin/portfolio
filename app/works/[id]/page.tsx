@@ -1,175 +1,180 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProjects } from "../projects";
 
 export async function generateStaticParams() {
-  const projects = getProjects();
-  return projects.map((project) => ({
-    id: project.id,
-  }));
+  return getProjects().map((project) => ({ id: project.id }));
 }
 
 interface PageProps {
   params: Promise<{ id: string }>;
 }
+
+// タブの名前：「作品名 — rin_nonokawa」
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { id } = await params;
+  const project = getProjects().find((p) => p.id === id);
+  return project ? { title: `${project.title} — rin_nonokawa` } : {};
+}
+
 function renderTextWithLinks(text: string) {
   const regex = /\[(.*?)\]\((.*?)\)/g;
   const parts = [];
   let lastIndex = 0;
   let match;
-
   while ((match = regex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push(text.slice(lastIndex, match.index));
-    }
-    const [_, linkText, linkUrl] = match;
+    if (match.index > lastIndex) parts.push(text.slice(lastIndex, match.index));
+    const [, linkText, linkUrl] = match;
     parts.push(
-      <Link
-        key={match.index}
-        href={linkUrl}
-        className="underline hover:text-brand transition-colors"
-      >
+      <Link key={match.index} href={linkUrl} className="underline underline-offset-2">
         {linkText}
       </Link>
     );
     lastIndex = regex.lastIndex;
   }
-
-  if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex));
-  }
-
+  if (lastIndex < text.length) parts.push(text.slice(lastIndex));
   return parts;
+}
+
+function youtubeId(url: string) {
+  const m = url.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+
+function Section({ label, text }: { label: string; text: string }) {
+  return (
+    <section className="flex flex-col gap-[4px]">
+      <h2 className="text-base">{label}</h2>
+      <p className="text-body whitespace-pre-wrap">{renderTextWithLinks(text)}</p>
+    </section>
+  );
 }
 
 export default async function ProjectPage({ params }: PageProps) {
   const { id } = await params;
   const projects = getProjects();
-  const project = projects.find((p) => p.id === id);
+  const index = projects.findIndex((p) => p.id === id);
+  if (index === -1) notFound();
+  const project = projects[index];
+  const prev = projects[(index - 1 + projects.length) % projects.length];
+  const next = projects[(index + 1) % projects.length];
 
-  if (!project) {
-    notFound();
-  }
+  // 文字列は1枚、配列は横に並べる1行
+  const photos = [project.image, ...(project.images ?? [])].filter(
+    (item): item is string | string[] => Boolean(item)
+  );
+  const bg = project.bgColor ? { backgroundColor: project.bgColor } : undefined;
+  const vid = project.video ? youtubeId(project.video) : null;
+
+  // 写真1枚の枠：横は8列分、縦は「画面の高さ − 上の余白 − 下の余白」
+  const frameMaxH = "md:max-h-[calc(100vh-var(--content-top)-var(--bottom-gap))]";
 
   return (
-    <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-12 md:py-20">
-      <div className="w-full grid gap-10 md:grid-cols-2 items-start">
-        {/* Left Column: Images (Hero & Gallery) */}
-        <div className="flex flex-col gap-8">
-          {/* Hero Image (Thumbnail) */}
-          {project.image && (
-            <div 
-              className="w-full relative overflow-hidden rounded-none border border-zinc-200/50 dark:border-zinc-800/80 flex items-center justify-center bg-zinc-100 dark:bg-zinc-800/50"
-              style={project.bgColor ? { backgroundColor: project.bgColor } : undefined}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img 
-                src={project.image} 
-                alt={`${project.title} Cover`} 
-                className="w-full h-auto block" 
-              />
-            </div>
-          )}
+    <main className="grid-12 pt-[var(--content-top)] pb-[96px] md:pb-0 items-start gap-y-[32px]">
+      {/* PCでは下の余白を右の列の中に持たせる。main に付けると、最後までスクロールしたとき左の固定部分がその分押し上げられるため */}
+      {/* 左：テキスト（1〜4列目）。PCでは画面に固定し、文章だけがスクロール。Prev / Next は下端に固定 */}
+      <div className="col-span-4 md:col-span-4 md:sticky md:top-[var(--content-top)] md:h-[calc(100vh-var(--content-top)-var(--bottom-gap))] flex flex-col gap-[24px] md:gap-[16px]">
+        <div className="md:flex-1 md:min-h-0 md:overflow-y-auto md:pr-[var(--gutter)] flex flex-col gap-[24px]">
+          <Link href="/" className="text-base text-sub">← works</Link>
 
-          {/* Image Gallery */}
-          {project.images && project.images.length > 0 && (
-            <div className="space-y-4">
-              <div className="flex flex-col gap-4">
-                {project.images.map((imgSrc, idx) => (
-                  <div 
-                    key={idx} 
-                    className="relative w-full overflow-hidden border border-zinc-200/50 dark:border-zinc-800/80 bg-zinc-100 dark:bg-zinc-800/50"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img 
-                      src={imgSrc} 
-                      alt={`${project.title} screenshot ${idx + 1}`} 
-                      className="w-full h-auto block" 
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-        </div>
-
-        {/* Right Column: Text Content */}
-        <div className="flex flex-col gap-8">
-          {/* Hero Header */}
-          <div className="w-full flex flex-col gap-4 border-b border-zinc-200 dark:border-zinc-800 pb-8">
-            {project.date && (
-              <span className="text-xs font-semibold tracking-wider uppercase text-zinc-400 dark:text-zinc-500">
-                {project.date}
-              </span>
-            )}
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-              {project.title}
-            </h1>
-            {/* link*/}
+          <div>
+            <h1 className="text-base">{project.title}</h1>
+            {project.date && <p className="text-meta">{project.date}</p>}
             {project.link && project.link !== "#" && (
               <a
                 href={project.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xl font-medium text-brand hover:underline"            >
+                className="text-meta underline underline-offset-2"
+              >
                 Visit Website
               </a>
             )}
-
           </div>
 
-          {/* Tags
-          {project.tags && project.tags.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-2">
-              {project.tags.map((tag, idx) => (
-                <span 
-                  key={idx}
-                  className="inline-flex items-center px-3 py-1 rounded-lg text-xs font-medium bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-300"
-                >
-                  {tag}
-                </span>
+          {/* 受賞名（テキスト）：作品名の下。マークの画像は左下 */}
+          {project.award && (
+            <a
+              href={project.award.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="self-start text-meta underline underline-offset-2"
+            >
+              {project.award.name}
+            </a>
+          )}
+
+          {project.description && <Section label="overview" text={project.description} />}
+          {project.concept && <Section label="concept" text={project.concept} />}
+          {project.content && <Section label="content" text={project.content} />}
+        </div>
+
+        {/* 受賞マーク（画像）：左下（Prev / Next のすぐ上）に固定 */}
+        {project.award?.logo && (
+          <a
+            href={project.award.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 self-start"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={project.award.logo} alt="GOOD DESIGN NEW HOPE AWARD" className="block h-[120px] w-auto" />
+          </a>
+        )}
+
+        {/* 下端に固定（写真の下端とそろう） */}
+        <nav className="shrink-0 flex justify-between text-base text-sub md:pr-[var(--gutter)]">
+          <Link href={`/works/${prev.id}`}>← Prev</Link>
+          <Link href={`/works/${next.id}`}>Next →</Link>
+        </nav>
+      </div>
+
+      {/* 右：動画と写真（5〜12列目、切らずに枠いっぱい、左端をそろえる） */}
+      <div className="col-span-4 md:col-start-5 md:col-span-8 flex flex-col gap-[var(--gutter)] items-start md:pb-[96px]">
+        {vid && (
+          <div className="w-full aspect-video bg-black">
+            <iframe
+              className="w-full h-full"
+              src={`https://www.youtube-nocookie.com/embed/${vid}`}
+              title={`${project.title} video`}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          </div>
+        )}
+        {photos.map((item, i) =>
+          Array.isArray(item) ? (
+            // 横に並べる1行：同じ幅で並べる
+            <div
+              key={i}
+              className="grid w-full gap-[var(--gutter)] items-start"
+              style={{ gridTemplateColumns: `repeat(${item.length}, 1fr)` }}
+            >
+              {item.map((src, j) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={j}
+                  src={src}
+                  alt={`${project.title} ${i + 1}-${j + 1}`}
+                  className="block w-full h-auto"
+                  style={bg}
+                  loading="lazy"
+                />
               ))}
             </div>
-          )} */}
-
-          {/* overview */}
-          {project.description && (
-            <div className="space-y-4">
-              <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-zinc-900 dark:text-zinc-100">
-                overview
-              </h2>
-              <p className="text-base sm:text-lg md:text-xl leading-relaxed text-zinc-600 dark:text-zinc-400 whitespace-pre-wrap">
-                {renderTextWithLinks(project.description)}
-              </p>
-            </div>
-          )}
-
-          {/* Concept */}
-          {project.concept && (
-            <div className="space-y-4">
-              <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-zinc-900 dark:text-zinc-100">
-                concept
-              </h2>
-              <p className="text-base sm:text-lg md:text-xl leading-relaxed text-zinc-600 dark:text-zinc-400 whitespace-pre-wrap">
-                {project.concept}
-              </p>
-            </div>
-          )}
-          
-          {/* Content */}
-          {project.content && (
-            <div className="space-y-4">
-              <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-zinc-900 dark:text-zinc-100">
-                content
-              </h2>
-              <p className="text-base sm:text-lg md:text-xl leading-relaxed text-zinc-600 dark:text-zinc-400 whitespace-pre-wrap">
-                {project.content}
-              </p>
-            </div>
-          )}
-
-        </div>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={i}
+              src={item}
+              alt={`${project.title} ${i + 1}`}
+              className={`block w-auto h-auto max-w-full ${frameMaxH}`}
+              style={bg}
+              loading={i === 0 ? "eager" : "lazy"}
+            />
+          )
+        )}
       </div>
     </main>
   );

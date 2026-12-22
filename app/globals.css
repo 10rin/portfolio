@@ -1,35 +1,87 @@
 @import "tailwindcss" source(none);
 @source "./**/*.{js,ts,jsx,tsx,mdx}";
 
+/* ===== デザインの土台（リニューアル計画ドキュメントの値） ===== */
 :root {
+  /* カラー */
   --background: #ffffff;
-  --foreground: #171717;
+  --surface: #e4e4e4;
+  --text: #1a1a1a;
+  --text-sub: #949494;
+  --accent: #EA57A7;
+
+  /* グリッド：PC 12列 / スマホ 4列 */
+  --edge: 16px;          /* 画面の左右の端（スマホ。PCは下で40px） */
+  --gutter: 8px;         /* 列と列の間（写真どうしの隙間も同じ） */
+  --header-top: 8px;     /* ヘッダーの上 */
+  --content-top: 56px;   /* 中身の始まり（8px × 7） */
+  --bottom-gap: 16px;    /* 作品ページの写真の下 */
+  /* グリッド1列分の幅（スマホ4列 / PC12列） */
+  --col: calc((100vw - var(--edge) * 2 - var(--gutter) * 3) / 4);
 }
 
 @theme inline {
   --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --color-brand: #FF0A90;
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-sub: var(--text-sub);
+  --color-accent: var(--accent);
+  --color-brand: var(--accent);
+  --font-sans: "Helvetica Neue", Helvetica, Arial, "Noto Sans JP", sans-serif;
+
+  /* 文字サイズ：3段階 */
+  --text-base: 13px;
+  --text-base--line-height: 1.45;
+  --text-meta: 12.5px;
+  --text-meta--line-height: 1.55;
+  --text-body: 12.5px;
+  --text-body--line-height: 1.75;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  font-size: 13px;
 }
 
 body {
   background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), sans-serif;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
 }
-/* 通常のカーソル（直径 16px のピンクの丸） */
-body, a, button, [role="button"] {
-  cursor: url("/cursor.svg") 8 8, auto;
+
+a {
+  transition: color 0.3s;
+}
+a:hover {
+  color: var(--accent);
 }
 
+/* ===== グリッド ===== */
+.grid-12 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  padding-left: var(--edge);
+  padding-right: var(--edge);
+}
+@media (min-width: 768px) {
+  :root {
+    --edge: 40px;        /* PCでは左右の余白を広く（8px × 5） */
+  }
+  :root {
+    --col: calc((100vw - var(--edge) * 2 - var(--gutter) * 11) / 12);
+  }
+  .grid-12 {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
 
-
+/* ===== スクロールバーを隠す（トップページの作品の行。回り続けるのでバーの位置に意味がない） ===== */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
