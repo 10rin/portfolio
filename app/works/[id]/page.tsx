@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProjects } from "../projects";
+import PhotoZoom from "../../components/PhotoZoom";
 
 export async function generateStaticParams() {
   return getProjects().map((project) => ({ id: project.id }));
@@ -65,6 +66,10 @@ export default async function ProjectPage({ params }: PageProps) {
     (item): item is string | string[] => Boolean(item)
   );
   const bg = project.bgColor ? { backgroundColor: project.bgColor } : undefined;
+  // 拡大表示で順に送れるように、写真を上から順に1列に並べたもの。zoomIndex は写真ごとの番号
+  const flat = photos.flat();
+  let zoomCount = 0;
+  const zoomIndex = () => zoomCount++;
   const vid = project.video ? youtubeId(project.video) : null;
 
   // 写真1枚の枠：横は8列分、縦は「画面の高さ − 上の余白 − 下の余白」
@@ -123,15 +128,20 @@ export default async function ProjectPage({ params }: PageProps) {
           </a>
         )}
 
-        {/* 下端に固定（写真の下端とそろう） */}
-        <nav className="shrink-0 flex justify-between text-base text-sub md:pr-[var(--gutter)]">
+        {/* PC：左の列の下端に固定（写真の下端とそろう）。
+            スマホ：画面の下端に常に固定（作品ごとに位置が変わらないように）。ヘッダーと同じく背景なし（透過）。ヘッダーより下、写真の拡大表示より下の重なり */}
+        <nav className="flex justify-between text-base text-sub fixed bottom-0 left-0 right-0 z-40 px-[var(--edge)] py-[12px] md:static md:shrink-0 md:p-0 md:pr-[var(--gutter)]">
           <Link href={`/works/${prev.id}`}>← Prev</Link>
           <Link href={`/works/${next.id}`}>Next →</Link>
         </nav>
       </div>
 
       {/* 右：動画と写真（5〜12列目、切らずに枠いっぱい、左端をそろえる） */}
-      <div className="col-span-4 md:col-start-5 md:col-span-8 flex flex-col gap-[var(--gutter)] items-start md:pb-[96px]">
+      {/* 写真はクリック（タップ）で拡大表示（PhotoZoom） */}
+      <PhotoZoom
+        srcs={flat}
+        className="col-span-4 md:col-start-5 md:col-span-8 flex flex-col gap-[var(--gutter)] items-start md:pb-[96px]"
+      >
         {vid && (
           <div className="w-full aspect-video bg-black">
             <iframe
@@ -157,9 +167,10 @@ export default async function ProjectPage({ params }: PageProps) {
                   key={j}
                   src={src}
                   alt={`${project.title} ${i + 1}-${j + 1}`}
-                  className="block w-full h-auto"
+                  className="block w-full h-auto cursor-zoom-in"
                   style={bg}
                   loading="lazy"
+                  data-zoom={zoomIndex()}
                 />
               ))}
             </div>
@@ -169,13 +180,14 @@ export default async function ProjectPage({ params }: PageProps) {
               key={i}
               src={item}
               alt={`${project.title} ${i + 1}`}
-              className={`block w-auto h-auto max-w-full ${frameMaxH}`}
+              className={`block w-auto h-auto max-w-full cursor-zoom-in ${frameMaxH}`}
               style={bg}
               loading={i === 0 ? "eager" : "lazy"}
+              data-zoom={zoomIndex()}
             />
           )
         )}
-      </div>
+      </PhotoZoom>
     </main>
   );
 }
