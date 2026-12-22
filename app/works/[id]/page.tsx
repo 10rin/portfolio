@@ -124,7 +124,7 @@ export default async function ProjectPage({ params }: PageProps) {
             className="shrink-0 self-start"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={project.award.logo} alt="GOOD DESIGN NEW HOPE AWARD" className="block h-[120px] w-auto" />
+            <img src={project.award.logo} alt="GOOD DESIGN NEW HOPE AWARD" className="block h-[64px] md:h-[120px] w-auto" />
           </a>
         )}
 
