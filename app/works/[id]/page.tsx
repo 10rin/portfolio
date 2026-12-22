@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProjects } from "../projects";
 import PhotoZoom from "../../components/PhotoZoom";
+import { siteDescription } from "../../site";
 
 export async function generateStaticParams() {
   return getProjects().map((project) => ({ id: project.id }));
@@ -12,11 +13,27 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-// タブの名前：「作品名 — rin_nonokawa」
+// タブの名前：「作品名 — rin_nonokawa」。SNS で共有したときのカードは、作品のサムネイルと、サイト共通の説明文
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const project = getProjects().find((p) => p.id === id);
-  return project ? { title: `${project.title} — rin_nonokawa` } : {};
+  if (!project) return {};
+  const title = `${project.title} — rin_nonokawa`;
+  const description = siteDescription;
+  const image = project.thumbnail ?? project.image;
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: `/works/${project.id}`,
+      siteName: "rin_nonokawa",
+      locale: "ja_JP",
+      type: "article",
+      ...(image ? { images: [image] } : {}),
+    },
+  };
 }
 
 function renderTextWithLinks(text: string) {

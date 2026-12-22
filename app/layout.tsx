@@ -1,9 +1,24 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Header from "./components/Header";
+import { siteDescription } from "./site";
 
+const description = siteDescription;
+
+// SNS で共有したときのカード（OGP）。画像は app/opengraph-image.jpg（作品ページは各作品のサムネイル）
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.rinnonokawa.com"),
   title: "rin_nonokawa",
+  description,
+  openGraph: {
+    title: "rin_nonokawa",
+    description,
+    url: "/",
+    siteName: "rin_nonokawa",
+    locale: "ja_JP",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({
