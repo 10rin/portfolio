@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
+import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
 import Header from "./components/Header";
 import { siteDescription } from "./site";
 
 const description = siteDescription;
+
+// アクセス解析（Google アナリティクス 4。GA4 のウェブストリーム「portfolio」の測定 ID）。
+// Vercel の本番（rinnonokawa.com）でだけ読み込み、手元の開発サーバーやプレビューでは数えない
+const gaId = "G-Q1N9RD8D7W";
+const isProduction = process.env.VERCEL_ENV === "production";
 
 // SNS で共有したときのカード（OGP）。画像は app/opengraph-image.jpg（作品ページは各作品のサムネイル）
 export const metadata: Metadata = {
@@ -28,6 +34,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ja" className="h-full">
+      {isProduction && <GoogleAnalytics gaId={gaId} />}
       <head>
         {/* 日本語フォント：Noto Sans JP（Google Fonts から直接読み込む） */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
